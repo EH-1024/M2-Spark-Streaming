@@ -129,12 +129,31 @@ Notice how Spark processes data in **micro-batches**.
 
 ## Reflection Questions
 
-Answer the following questions after completing the lab:
+### How is Spark Streaming different from a Kafka consumer?
 
-- How is Spark Streaming different from a Kafka consumer?
-- What role does Kafka play in this pipeline?
-- What role does Spark play?
-- Why separate data storage (Kafka) from computation (Spark)?
+A Kafka consumer is a client that pulls messages from Kafka and processes them one at a time. It manages offsets and consumer groups, but it does not provide a distributed processing engine, a query optimizer, or a high-level API for joins and aggregations.
+
+Spark Structured Streaming reads Kafka as a continuously growing DataFrame and processes it as a series of micro-batches. The same DataFrame/SQL API as batch Spark applies (`select`, `filter`, `from_json`, etc.), and Spark distributes the work across the cluster and can use checkpoints to recover a query.
+
+In short: Kafka is the transport and storage layer; Spark is the computation layer.
+
+### What role does Kafka play in this pipeline?
+
+Kafka is the durable, distributed event log between the producer and Spark. It receives the transaction JSON messages on the `transactions` topic, stores them in partitions for a configurable retention period, and tracks consumer offsets. It decouples the producer from Spark: Spark can start late, stop, or restart without losing events, and it can replay messages from an earlier offset.
+
+### What role does Spark play?
+
+Spark is the processing engine. It reads from the Kafka topic as a streaming DataFrame, converts the binary `value` into a string, applies transformations (filtering out empty messages here), and writes the result to a sink (the console in this lab). Spark schedules the micro-batches, parallelizes the work, and can persist query progress in a checkpoint so a failed query can resume.
+
+### Why separate data storage (Kafka) from computation (Spark)?
+
+- There is independent scaling as Kafka scales storage and ingestion while Spark scales compute resources.
+- Events stay in Kafka even if Spark crashes, so processing can resume or be replayed.
+- Multiple consumers (Spark, monitoring, archival jobs) can read the same topic without affecting the producer.
+- A failed Spark job does not lose data; it can restart from its last committed offsets and checkpoint.
+- Kafka is optimized for durable ordered logs, Spark for distributed data processing.
+
+Separating them keeps the pipeline more resilient, scalable, and flexible than embedding storage and processing in a single application.
 
 ---
 
