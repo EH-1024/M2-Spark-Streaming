@@ -19,7 +19,7 @@ class CSVProducer:
         self.csv_path = (
             Path(csv_path)
             if csv_path
-            else Path(__file__).parent / "data" / "transactions_dirty.csv"
+            else Path(__file__).resolve().parents[1] / "data" / "transactions.csv"
         )
         self.topic = topic
         self.bootstrap_servers = bootstrap_servers
